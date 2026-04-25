@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Profile</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Orbitron:wght@400;700;900&family=Nunito:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --c1:#00e5ff;--c2:#bf5af2;--c3:#ff375f;--c4:#30d158;
+  --glow1:rgba(0,229,255,0.28);--glow2:rgba(191,90,242,0.28);
+  --bg-base:#04030f;
+  --surface:rgba(10,8,28,0.75);--surface2:rgba(255,255,255,0.05);
+  --border:rgba(0,229,255,0.14);--border2:rgba(191,90,242,0.18);
+  --text:#e8f4ff;--muted:rgba(200,210,255,0.5);
+  --fh:'Orbitron',sans-serif;--fu:'Rajdhani',sans-serif;--fb:'Nunito',sans-serif;
+  --r:14px;
+}
+html,body{width:100%;min-height:100vh;background:var(--bg-base);color:var(--text);font-family:var(--fb);overflow-x:hidden;}
+::-webkit-scrollbar{width:5px;}::-webkit-scrollbar-track{background:transparent;}::-webkit-scrollbar-thumb{background:rgba(0,229,255,0.2);border-radius:3px;}
+
+/* ── BG LAYERS ── */
+#bgBase{position:fixed;inset:0;z-index:0;
+  background:
+    radial-gradient(ellipse 90% 65% at 50% -5%,#180430 0%,#04030f 58%),
+    radial-gradient(ellipse 55% 40% at 88% 55%,#0a1840 0%,transparent 55%),
+    radial-gradient(ellipse 40% 28% at 8% 85%,#1e0420 0%,transparent 50%);
+  transition:background 0.8s;}
+#bgMedia{position:fixed;inset:0;z-index:1;pointer-events:none;}
+#bgMedia video,#bgMedia img{width:100%;height:100%;object-fit:cover;opacity:0.2;transition:opacity 0.8s;}
+#bgVeil{position:fixed;inset:0;z-index:2;pointer-events:none;
+  background:linear-gradient(180deg,rgba(4,3,15,0.25) 0%,rgba(4,3,15,0.5) 55%,rgba(4,3,15,0.9) 100%);}
+#starsCanvas{position:fixed;inset:0;z-index:3;pointer-events:none;}
+
+/* ── FLOATING BTNS ── */
+.fab{
+  position:fixed;z-index:500;
+  background:rgba(8,6,22,0.88);
+  border:1px solid var(--border);
+  border-radius:12px;
+  backdrop-filter:blur(14px);
+  cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  transition:border-color 0.2s,box-shadow 0.2s,color 0.2s;
+  color:var(--muted);
+}
+.fab:hover{border-color:var(--c1);box-shadow:0 0 14px var(--glow1);color:var(--c1);}
+#editFab{top:18px;left:18px;gap:8px;padding:9px 16px;font-family:var(--fu);font-size:13px;font-weight:700;letter-spacing:1px;}
+#editFab.on{background:rgba(0,229,255,0.1);border-color:var(--c1);color:var(--c1);box-shadow:0 0 16px var(--glow1);}
+#editFab .dot{width:8px;height:8px;border-radius:50%;background:var(--muted);transition:background 0.2s;}
+#editFab.on .dot{background:var(--c1);box-shadow:0 0 6px var(--c1);}
+#settingsFab{top:18px;right:18px;width:42px;height:42px;font-size:18px;}
+
+/* ── SETTINGS PANEL ── */
+#settingsPanel{
+  display:none;position:fixed;top:68px;right:18px;z-index:500;
+  width:300px;max-height:calc(100vh - 88px);overflow-y:auto;
+  background:rgba(6,4,22,0.97);border:1px solid var(--border2);
+  border-radius:20px;padding:20px;backdrop-filter:blur(22px);
+}
+#settingsPanel.open{display:block;animation:sDown 0.2s ease;}
+@keyframes sDown{from{opacity:0;transform:translateY(-8px);}to{opacity:1;transform:translateY(0);}}
+.sp-h{font-family:var(--fh);font-size:10px;font-weight:700;letter-spacing:2.5px;color:var(--c1);margin-bottom:12px;}
+.sp-l{display:block;font-family:var(--fu);font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:5px;margin-top:12px;}
+.sp-l:first-of-type{margin-top:0;}
+.sp-c{width:100%;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);border-radius:9px;padding:8px 12px;color:var(--text);font-family:var(--fb);font-size:13px;outline:none;transition:border-color 0.2s;}
+.sp-c:focus{border-color:var(--c1);}
+.sp-c option{background:#0c0a1e;}
+.sp-range{padding:0;border:none;background:none;accent-color:var(--c1);}
+.sp-hr{border:none;border-top:1px solid rgba(255,255,255,0.07);margin:14px 0;}
+.sp-btn{width:100%;padding:9px;background:linear-gradient(90deg,var(--c2),var(--c1));border:none;border-radius:10px;color:#fff;font-family:var(--fh);font-size:11px;font-weight:700;letter-spacing:1.5px;cursor:pointer;margin-top:8px;transition:opacity 0.2s;}
+.sp-btn:hover{opacity:0.82;}
+.swatches{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:4px;}
+.swatch{width:30px;height:30px;border-radius:8px;cursor:pointer;border:2px solid transparent;transition:transform 0.15s,border-color 0.15s;}
+.swatch:hover{transform:scale(1.15);}
+.swatch.on{border-color:#fff;}
+
+/* ── PAGE ── */
+.page{position:relative;z-index:10;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:60px 18px 180px;}
+
+/* ── PROFILE ── */
+.profile{display:flex;flex-direction:column;align-items:center;margin-bottom:26px;animation:rise 0.7s cubic-bezier(.22,1,.36,1) both;}
+@keyframes rise{from{opacity:0;transform:translateY(28px);}to{opacity:1;transform:translateY(0);}}
+
+.av-ring{position:relative;width:112px;height:112px;margin-bottom:18px;cursor:pointer;flex-shrink:0;}
+.av-spin{position:absolute;inset:-4px;border-radius:50%;background:conic-gradient(var(--c1),var(--c2),var(--c3),var(--c1));animation:spin 4s linear infinite;z-index:0;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.av-mask{position:absolute;inset:3px;border-radius:50%;background:var(--bg-base);z-index:1;}
+.av-inner{position:absolute;inset:7px;z-index:2;border-radius:50%;overflow:hidden;background:linear-gradient(135deg,#1a0535,#0a1a3f);display:flex;align-items:center;justify-content:center;}
+.av-inner img{width:100%;height:100%;object-fit:cover;}
+.av-letter{font-family:var(--fh);font-size:36px;font-weight:900;background:linear-gradient(135deg,var(--c1),var(--c2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.av-edit{position:absolute;bottom:4px;right:4px;z-index:3;width:26px;height:26px;background:var(--c2);border:2px solid var(--bg-base);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;cursor:pointer;transition:transform 0.2s;opacity:0;pointer-events:none;}
+body.editing .av-edit{opacity:1;pointer-events:all;}
+.av-edit:hover{transform:scale(1.15);}
+
+.p-name{font-family:var(--fh);font-size:34px;font-weight:900;letter-spacing:3px;text-transform:uppercase;background:linear-gradient(90deg,var(--c1) 0%,#a78bfa 50%,var(--c2) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 22px rgba(0,229,255,0.35));outline:none;text-align:center;min-width:40px;}
+.p-name:focus{filter:drop-shadow(0 0 30px rgba(0,229,255,0.6));}
+.p-tag{font-family:var(--fu);font-size:15px;font-weight:500;color:var(--muted);letter-spacing:2px;margin-top:6px;outline:none;text-align:center;min-width:20px;}
+.p-bio{font-size:14px;color:rgba(200,210,255,0.6);margin-top:8px;text-align:center;outline:none;min-width:40px;max-width:380px;line-height:1.5;}
+
+body:not(.editing) [contenteditable]{pointer-events:none;user-select:none;}
+body.editing [contenteditable]{pointer-events:all;user-select:text;}
+body.editing [contenteditable]:hover{outline:1px dashed rgba(0,229,255,0.3);border-radius:4px;}
+
+.online{display:inline-flex;align-items:center;gap:6px;margin-top:10px;background:rgba(48,209,88,0.09);border:1px solid rgba(48,209,88,0.28);border-radius:20px;padding:5px 14px;font-family:var(--fu);font-size:12px;font-weight:700;color:var(--c4);letter-spacing:1px;}
+.online-dot{width:7px;height:7px;border-radius:50%;background:var(--c4);box-shadow:0 0 7px var(--c4);animation:blink 2s ease-in-out infinite;}
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:0.3;}}
+
+/* ── SECTION ── */
+.sec{width:100%;max-width:480px;margin-top:28px;}
+.sec-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:11px;}
+.sec-lbl{font-family:var(--fh);font-size:10px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:var(--muted);}
+.sec-cnt{font-family:var(--fu);font-size:12px;color:rgba(0,229,255,0.38);font-weight:600;}
+
+/* ── SOCIAL CARDS ── */
+.cards{display:flex;flex-direction:column;gap:8px;}
+.soc-card{display:flex;align-items:center;gap:11px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:11px 14px;text-decoration:none;color:inherit;transition:background 0.2s,border-color 0.2s,transform 0.18s,box-shadow 0.2s;backdrop-filter:blur(10px);position:relative;overflow:hidden;}
+.soc-card::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,var(--ci-bg,rgba(0,229,255,0.03)),transparent 50%);pointer-events:none;}
+body:not(.editing) .soc-card:hover{background:rgba(255,255,255,0.07);border-color:rgba(0,229,255,0.28);transform:translateX(5px);box-shadow:0 0 18px rgba(0,229,255,0.06);}
+.ci{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+.cb{flex:1;min-width:0;}
+.cb-plat{font-family:var(--fu);font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);font-weight:600;}
+.cb-name{font-family:var(--fu);font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.c-arr{color:rgba(0,229,255,0.35);font-size:15px;flex-shrink:0;}
+.c-del{display:none;background:none;border:none;cursor:pointer;color:rgba(255,60,60,0.45);font-size:14px;padding:3px 6px;border-radius:7px;flex-shrink:0;transition:color 0.2s,background 0.2s;}
+body.editing .c-del{display:block;}
+.c-del:hover{color:#ff4444;background:rgba(255,60,60,0.1);}
+
+/* ── GAME CARDS ── */
+.game-card{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--border2);border-radius:var(--r);padding:13px 15px;margin-bottom:8px;position:relative;overflow:hidden;backdrop-filter:blur(10px);transition:background 0.2s,transform 0.18s;}
+.game-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(180deg,var(--c1),var(--c2));border-radius:3px 0 0 3px;}
+body:not(.editing) .game-card:hover{background:rgba(255,255,255,0.05);transform:translateX(4px);}
+.gi{width:46px;height:46px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;overflow:hidden;}
+.gi img{width:100%;height:100%;object-fit:cover;}
+.gb{flex:1;min-width:0;}
+.gb-title{font-family:var(--fh);font-size:13px;font-weight:700;}
+.gb-user{font-size:13px;color:var(--c1);font-weight:700;margin-top:3px;font-family:var(--fu);letter-spacing:0.5px;}
+.gb-rank{display:inline-block;font-family:var(--fu);font-size:10px;font-weight:700;letter-spacing:1px;padding:2px 8px;border-radius:6px;background:rgba(0,229,255,0.1);border:1px solid rgba(0,229,255,0.18);color:var(--c1);margin-top:5px;}
+.g-del{display:none;background:none;border:none;cursor:pointer;color:rgba(255,60,60,0.45);font-size:14px;padding:3px 6px;border-radius:7px;flex-shrink:0;transition:color 0.2s,background 0.2s;}
+body.editing .g-del{display:block;}
+.g-del:hover{color:#ff4444;background:rgba(255,60,60,0.1);}
+
+/* ── SERVER CARDS ── */
+.srv-card{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid rgba(88,101,242,0.22);border-radius:var(--r);padding:13px 15px;margin-bottom:8px;position:relative;overflow:hidden;text-decoration:none;color:inherit;backdrop-filter:blur(10px);transition:background 0.2s,transform 0.18s;}
+.srv-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:#5865f2;border-radius:3px 0 0 3px;}
+body:not(.editing) .srv-card:hover{background:rgba(88,101,242,0.09);transform:translateX(4px);}
+.srv-icon{width:46px;height:46px;border-radius:13px;background:linear-gradient(135deg,#5865f2,#7289da);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;overflow:hidden;}
+.srv-icon img{width:100%;height:100%;object-fit:cover;}
+.srv-body{flex:1;min-width:0;}
+.srv-name{font-family:var(--fh);font-size:14px;font-weight:700;}
+.srv-desc{font-size:12px;color:var(--muted);margin-top:2px;}
+.srv-mem{font-family:var(--fu);font-size:11px;color:rgba(114,137,218,0.85);font-weight:700;letter-spacing:0.8px;margin-top:4px;}
+.srv-arr{color:rgba(88,101,242,0.45);font-size:16px;flex-shrink:0;}
+.s-del{display:none;background:none;border:none;cursor:pointer;color:rgba(255,60,60,0.45);font-size:14px;padding:3px 6px;border-radius:7px;flex-shrink:0;transition:color 0.2s,background 0.2s;}
+body.editing .s-del{display:block;}
+.s-del:hover{color:#ff4444;background:rgba(255,60,60,0.1);}
+
+/* ── ADD BTN ── */
+.add-btn{display:none;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:6px;padding:11px;background:transparent;border:1.5px dashed rgba(0,229,255,0.16);border-radius:var(--r);color:rgba(0,229,255,0.38);font-family:var(--fu);font-size:13px;font-weight:700;letter-spacing:1px;cursor:pointer;transition:all 0.2s;}
+body.editing .add-btn{display:flex;}
+.add-btn:hover{border-color:var(--c1);color:var(--c1);background:rgba(0,229,255,0.04);}
+
+/* ── ICON COLORS ── */
+.ic-discord{background:#5865f2;}
+.ic-youtube{background:#ff0000;}
+.ic-twitch{background:#9146ff;}
+.ic-twitter{background:#1da1f2;}
+.ic-x{background:#000;border:1px solid #333;}
+.ic-instagram{background:linear-gradient(135deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888);}
+.ic-tiktok{background:#010101;border:1px solid #333;}
+.ic-steam{background:#1b2838;}
+.ic-github{background:#161b22;border:1px solid #30363d;}
+.ic-spotify{background:#1db954;}
+.ic-reddit{background:#ff4500;}
+.ic-kick{background:#53fc18;}
+.ic-custom{background:linear-gradient(135deg,var(--c2),var(--c1));}
+/* game */
+.ig-valorant{background:linear-gradient(135deg,#ff4655,#0f1923);}
+.ig-fortnite{background:linear-gradient(135deg,#1dbfe2,#7b2ff7);}
+.ig-minecraft{background:linear-gradient(135deg,#5d8a2e,#3d5c1d);}
+.ig-cod{background:linear-gradient(135deg,#c8aa6e,#1a1a1a);}
+.ig-apex{background:linear-gradient(135deg,#cf2e2e,#d4812e);}
+.ig-lol{background:linear-gradient(135deg,#c89b3c,#0bc4e3);}
+.ig-roblox{background:linear-gradient(135deg,#e02020,#333);}
+.ig-rocket{background:linear-gradient(135deg,#3d9be9,#ff6b35);}
+.ig-overwatch{background:linear-gradient(135deg,#f99e1a,#f15b25);}
+.ig-pubg{background:linear-gradient(135deg,#f7a800,#333);}
+.ig-gta{background:linear-gradient(135deg,#ee3f18,#ffd700);}
+.ig-wow{background:linear-gradient(135deg,#00aff4,#c69b3a);}
+.ig-csgo{background:linear-gradient(135deg,#f0a500,#4b69ff);}
+.ig-rust{background:linear-gradient(135deg,#cd4120,#1a0a00);}
+.ig-custom{background:linear-gradient(135deg,#7b2ff7,#00e5ff);}
+
+/* ── MODAL ── */
+.modal-bg{display:none;position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,0.78);backdrop-filter:blur(6px);align-items:center;justify-content:center;padding:18px;}
+.modal-bg.open{display:flex;}
+.modal{background:#060414;border:1px solid var(--border2);border-radius:22px;padding:28px;width:100%;max-width:440px;animation:popIn 0.24s cubic-bezier(.34,1.56,.64,1) both;max-height:90vh;overflow-y:auto;}
+@keyframes popIn{from{opacity:0;transform:scale(0.84);}to{opacity:1;transform:scale(1);}}
+.modal-title{font-family:var(--fh);font-size:15px;font-weight:900;letter-spacing:2px;background:linear-gradient(90deg,var(--c1),var(--c2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:18px;}
+.m-tabs{display:flex;gap:6px;margin-bottom:18px;}
+.m-tab{flex:1;padding:7px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:9px;color:var(--muted);font-family:var(--fu);font-size:12px;font-weight:700;letter-spacing:1px;cursor:pointer;text-align:center;transition:all 0.2s;}
+.m-tab.on{background:rgba(0,229,255,0.09);border-color:var(--c1);color:var(--c1);}
+.m-l{display:block;font-family:var(--fu);font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:5px;margin-top:13px;}
+.m-l:first-of-type{margin-top:0;}
+.m-i,.m-s{width:100%;background:rgba(255,255,255,0.04);border:1px solid rgba(0,229,255,0.1);border-radius:10px;padding:10px 13px;color:var(--text);font-family:var(--fb);font-size:14px;outline:none;transition:border-color 0.2s,box-shadow 0.2s;}
+.m-i:focus,.m-s:focus{border-color:var(--c1);box-shadow:0 0 0 3px rgba(0,229,255,0.07);}
+.m-s option{background:#0c0a1e;}
+.m-hint{font-size:11px;color:var(--muted);margin-top:4px;font-family:var(--fu);}
+.modal-btns{display:flex;gap:10px;margin-top:22px;}
+.m-cancel{flex:1;padding:10px;background:transparent;border:1px solid rgba(255,255,255,0.1);border-radius:10px;color:var(--muted);font-family:var(--fu);font-size:14px;font-weight:600;cursor:pointer;transition:background 0.2s;}
+.m-cancel:hover{background:rgba(255,255,255,0.05);}
+.m-save{flex:2;padding:10px;background:linear-gradient(90deg,var(--c2),var(--c1));border:none;border-radius:10px;color:#fff;font-family:var(--fh);font-size:11px;font-weight:700;letter-spacing:1.5px;cursor:pointer;transition:opacity 0.2s;}
+.m-save:hover{opacity:0.84;}
+
+/* ── MUSIC PLAYER ── */
+#mp{position:fixed;bottom:0;left:0;right:0;z-index:100;display:flex;justify-content:center;padding:0 20px 18px;pointer-events:none;}
+.mp-w{pointer-events:all;display:flex;align-items:center;gap:13px;background:rgba(4,2,16,0.9);border:1px solid rgba(0,229,255,0.17);border-radius:18px;padding:11px 17px;backdrop-filter:blur(22px);min-width:280px;max-width:520px;width:calc(100vw - 40px);box-shadow:0 0 28px rgba(0,229,255,0.05);animation:rise 0.7s 0.5s both;}
+.mp-art{width:40px;height:40px;border-radius:10px;background:linear-gradient(135deg,var(--c2),var(--c1));flex-shrink:0;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:18px;}
+.mp-art img{width:100%;height:100%;object-fit:cover;}
+.mp-bars{display:flex;gap:2px;align-items:flex-end;height:18px;}
+.mp-bars span{width:3px;border-radius:2px;background:var(--c1);animation:bar 0.7s ease-in-out infinite;}
+.mp-bars span:nth-child(2){animation-delay:.15s;}
+.mp-bars span:nth-child(3){animation-delay:.3s;}
+@keyframes bar{0%,100%{height:5px;}50%{height:18px;}}
+.mp-bars.p span{animation-play-state:paused;height:6px;}
+.mp-info{flex:1;min-width:0;}
+.mp-title{font-family:var(--fu);font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.mp-sub{font-size:11px;color:var(--muted);font-family:var(--fu);}
+.mp-prog{width:100%;height:3px;-webkit-appearance:none;appearance:none;border-radius:2px;background:rgba(255,255,255,0.1);cursor:pointer;accent-color:var(--c1);margin-top:5px;}
+.mp-ctls{display:flex;align-items:center;gap:4px;flex-shrink:0;}
+.mp-btn{background:none;border:none;cursor:pointer;color:var(--muted);font-size:15px;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;transition:color 0.2s,background 0.2s;}
+.mp-btn:hover{color:var(--text);background:rgba(255,255,255,0.07);}
+.mp-play{background:var(--c1);color:#000;width:34px;height:34px;font-size:13px;}
+.mp-play:hover{background:rgba(0,229,255,0.78);}
+
+/* ── THEMES ── */
+body.t-pink{--c1:#ff70b8;--c2:#ff375f;--c3:#ff9900;--glow1:rgba(255,112,184,0.28);}
+body.t-green{--c1:#39ff14;--c2:#00e5a0;--c3:#00b4d8;--glow1:rgba(57,255,20,0.28);}
+body.t-gold{--c1:#ffd700;--c2:#ff8c00;--c3:#ff4500;--glow1:rgba(255,215,0,0.28);}
+body.t-red{--c1:#ff3c3c;--c2:#ff8c00;--c3:#ffdd00;--glow1:rgba(255,60,60,0.28);}
+body.t-blue{--c1:#00e5ff;--c2:#0055ff;--c3:#7b2ff7;--glow1:rgba(0,229,255,0.28);}
+body.t-orange{--c1:#ff9900;--c2:#ff3c3c;--c3:#ffdd00;--glow1:rgba(255,153,0,0.28);}
+
+@media(max-width:500px){.p-name{font-size:26px;}.mp-sub{display:none;}}
+</style>
+</head>
+<body>
+<div id="bgBase"></div>
+<div id="bgMedia"></div>
+<div id="bgVeil"></div>
+<canvas id="starsCanvas"></canvas>
+
+<!-- Edit FAB -->
+<button class="fab" id="editFab" onclick="toggleEdit()">
+  <span class="dot"></span><span id="editLbl">EDIT MODE</span>
+</button>
+
+<!-- Settings FAB -->
+<button class="fab" id="settingsFab" onclick="toggleSettings()">⚙</button>
+
+<!-- Settings Panel -->
+<div id="settingsPanel">
+  <div class="sp-h">⚙ PAGE SETTINGS</div>
+
+  <div class="sp-h" style="font-size:10px;color:var(--muted);margin-top:0;margin-bottom:8px;">ACCENT COLOR</div>
+  <div class="swatches">
+    <div class="swatch on" style="background:linear-gradient(135deg,#00e5ff,#bf5af2)" onclick="setTheme('',this)" title="Cyber"></div>
+    <div class="swatch" style="background:linear-gradient(135deg,#ff70b8,#ff375f)" onclick="setTheme('t-pink',this)" title="Pink"></div>
+    <div class="swatch" style="background:linear-gradient(135deg,#39ff14,#00e5a0)" onclick="setTheme('t-green',this)" title="Green"></div>
+    <div class="swatch" style="background:linear-gradient(135deg,#ffd700,#ff8c00)" onclick="setTheme('t-gold',this)" title="Gold"></div>
+    <div class="swatch" style="background:linear-gradient(135deg,#ff3c3c,#ff8c00)" onclick="setTheme('t-red',this)" title="Red"></div>
+    <div class="swatch" style="background:linear-gradient(135deg,#00e5ff,#0055ff)" onclick="setTheme('t-blue',this)" title="Blue"></div>
+    <div class="swatch" style="background:linear-gradient(135deg,#ff9900,#ff3c3c)" onclick="setTheme('t-orange',this)" title="Orange"></div>
+  </div>
+
+  <div class="sp-hr"></div>
+  <div class="sp-h" style="font-size:10px;color:var(--muted);margin-bottom:8px;">BACKGROUND</div>
+
+  <label class="sp-l">Type</label>
+  <select class="sp-c" id="bgType" onchange="toggleBgRows()">
+    <option value="none">Default (space dark)</option>
+    <option value="color">Solid Color</option>
+    <option value="gradient">Custom Gradient</option>
+    <option value="video">Video URL (.mp4)</option>
+    <option value="image">Image / GIF URL</option>
+  </select>
+  <div id="bgColorRow" style="display:none">
+    <label class="sp-l">Color</label>
+    <input class="sp-c" type="color" id="bgColorPick" value="#0a0020" style="padding:4px;height:36px;">
+  </div>
+  <div id="bgGradRow" style="display:none">
+    <label class="sp-l">Color A</label>
+    <input class="sp-c" type="color" id="bgGradA" value="#0a0020" style="padding:4px;height:36px;">
+    <label class="sp-l">Color B</label>
+    <input class="sp-c" type="color" id="bgGradB" value="#001a3f" style="padding:4px;height:36px;">
+  </div>
+  <div id="bgUrlRow" style="display:none">
+    <label class="sp-l">URL</label>
+    <input class="sp-c" id="bgUrlInp" type="url" placeholder="https://...">
+  </div>
+  <div id="bgOpRow" style="display:none">
+    <label class="sp-l">Opacity: <span id="bgOpVal">20</span>%</label>
+    <input class="sp-range sp-c" type="range" id="bgOpSlider" min="5" max="90" value="20" oninput="document.getElementById('bgOpVal').textContent=this.value">
+  </div>
+  <button class="sp-btn" onclick="applyBg()">APPLY BACKGROUND</button>
+
+  <div class="sp-hr"></div>
+  <div class="sp-h" style="font-size:10px;color:var(--muted);margin-bottom:8px;">MUSIC</div>
+
+  <label class="sp-l">Track URL (.mp3 / stream)</label>
+  <input class="sp-c" id="mUrl" type="url" placeholder="https://...mp3">
+  <label class="sp-l">Track Name</label>
+  <input class="sp-c" id="mName" type="text" placeholder="Phonk Track">
+  <label class="sp-l">Artist</label>
+  <input class="sp-c" id="mArtist" type="text" placeholder="Artist Name">
+  <label class="sp-l">Album Art URL (optional)</label>
+  <input class="sp-c" id="mArt" type="url" placeholder="https://...jpg">
+  <label class="sp-l">Volume: <span id="volLbl">40</span>%</label>
+  <input class="sp-range sp-c" type="range" id="volSlider" min="0" max="100" value="40" oninput="document.getElementById('volLbl').textContent=this.value;setVol(this.value)">
+  <button class="sp-btn" onclick="applyMusic()">APPLY MUSIC</button>
+
+  <div class="sp-hr"></div>
+  <div class="sp-h" style="font-size:10px;color:var(--muted);margin-bottom:8px;">PARTICLES</div>
+  <label class="sp-l">Style</label>
+  <select class="sp-c" id="particleStyle" onchange="initStars()">
+    <option value="snow">Snow / Stars</option>
+    <option value="dots">Floating Dots</option>
+    <option value="none">None</option>
+  </select>
+</div>
+
+<!-- PAGE -->
+<div class="page">
+
+  <!-- Profile -->
+  <div class="profile">
+    <div class="av-ring" onclick="onAvatarClick()">
+      <div class="av-spin"></div>
+      <div class="av-mask"></div>
+      <div class="av-inner" id="avInner"><span class="av-letter" id="avLetter">Y</span></div>
+      <div class="av-edit" title="Change photo">📷</div>
+    </div>
+    <div class="p-name" id="pName" contenteditable="false" spellcheck="false">YOUR_NAME</div>
+    <div class="p-tag" id="pTag" contenteditable="false" spellcheck="false">Gamer · Streamer</div>
+    <div class="p-bio" id="pBio" contenteditable="false" spellcheck="false">🎮 Just vibing and gaming all day</div>
+    <div class="online"><span class="online-dot"></span>ONLINE</div>
+  </div>
+
+  <!-- Socials -->
+  <div class="sec" style="animation:rise 0.7s 0.1s both;">
+    <div class="sec-head">
+      <span class="sec-lbl">Socials</span>
+      <span class="sec-cnt" id="socCnt">0 links</span>
+    </div>
+    <div class="cards" id="socGrid"></div>
+    <button class="add-btn" onclick="openModal('social')">＋ ADD SOCIAL</button>
+  </div>
+
+  <!-- Game IDs -->
+  <div class="sec" style="animation:rise 0.7s 0.2s both;">
+    <div class="sec-head">
+      <span class="sec-lbl">Game IDs</span>
+      <span class="sec-cnt" id="gameCnt">0 games</span>
+    </div>
+    <div id="gameGrid"></div>
+    <button class="add-btn" onclick="openModal('game')">＋ ADD GAME</button>
+  </div>
+
+  <!-- Servers -->
+  <div class="sec" style="animation:rise 0.7s 0.3s both;">
+    <div class="sec-head">
+      <span class="sec-lbl">Servers &amp; Communities</span>
+      <span class="sec-cnt" id="srvCnt">0 servers</span>
+    </div>
+    <div id="srvGrid"></div>
+    <button class="add-btn" onclick="openModal('server')">＋ ADD SERVER</button>
+  </div>
+
+</div>
+
+<!-- Music Player -->
+<div id="mp">
+  <div class="mp-w">
+    <div class="mp-art" id="mpArt">
+      <div class="mp-bars p" id="mpBars"><span></span><span></span><span></span></div>
+    </div>
+    <div class="mp-info">
+      <div class="mp-title" id="mpTitle">No music — add in settings</div>
+      <div class="mp-sub" id="mpSub">open ⚙ to set music</div>
+      <input type="range" class="mp-prog" id="mpProg" min="0" max="100" value="0" oninput="seekTo(this.value)">
+    </div>
+    <div class="mp-ctls">
+      <button class="mp-btn" onclick="restartTrack()" title="Restart">⏮</button>
+      <button class="mp-btn mp-play" id="mpPlay" onclick="togglePlay()">▶</button>
+      <button class="mp-btn" id="mpMute" onclick="toggleMute()" title="Mute">🔊</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal -->
+<div class="modal-bg" id="modalBg" onclick="bgClick(event)">
+  <div class="modal">
+    <div class="modal-title" id="mTitle">ADD SOCIAL</div>
+    <div class="m-tabs">
+      <div class="m-tab on" onclick="setTab('social',this)">Social</div>
+      <div class="m-tab" onclick="setTab('game',this)">Game ID</div>
+      <div class="m-tab" onclick="setTab('server',this)">Server</div>
+    </div>
+
+    <!-- SOCIAL -->
+    <div id="fSocial">
+      <label class="m-l">Platform</label>
+      <select class="m-s" id="mPlat" onchange="platChange()">
+        <optgroup label="Social">
+          <option value="discord">Discord</option>
+          <option value="youtube">YouTube</option>
+          <option value="twitch">Twitch</option>
+          <option value="twitter">Twitter / X</option>
+          <option value="instagram">Instagram</option>
+          <option value="tiktok">TikTok</option>
+          <option value="kick">Kick</option>
+          <option value="reddit">Reddit</option>
+          <option value="spotify">Spotify</option>
+        </optgroup>
+        <optgroup label="Dev / Gaming">
+          <option value="github">GitHub</option>
+          <option value="steam">Steam</option>
+          <option value="custom">Custom Link</option>
+        </optgroup>
+      </select>
+      <label class="m-l">Username / Display Name</label>
+      <input class="m-i" type="text" id="mSocName" placeholder="your_username">
+      <label class="m-l">Profile URL</label>
+      <input class="m-i" type="url" id="mSocUrl" placeholder="https://...">
+      <p class="m-hint" id="mHint">Paste your full profile link</p>
+    </div>
+
+    <!-- GAME -->
+    <div id="fGame" style="display:none">
+      <label class="m-l">Game</label>
+      <select class="m-s" id="mGameSel" onchange="gameSelChange()">
+        <option value="valorant">Valorant</option>
+        <option value="fortnite">Fortnite</option>
+        <option value="minecraft">Minecraft</option>
+        <option value="cod">Call of Duty</option>
+        <option value="apex">Apex Legends</option>
+        <option value="lol">League of Legends</option>
+        <option value="roblox">Roblox</option>
+        <option value="rocket">Rocket League</option>
+        <option value="overwatch">Overwatch 2</option>
+        <option value="pubg">PUBG</option>
+        <option value="gta">GTA Online</option>
+        <option value="wow">World of Warcraft</option>
+        <option value="csgo">CS2 / CS:GO</option>
+        <option value="rust">Rust</option>
+        <option value="custom">Other Game</option>
+      </select>
+      <div id="gCustomRow" style="display:none">
+        <label class="m-l">Game Name</label>
+        <input class="m-i" type="text" id="mGCustom" placeholder="Game name">
+      </div>
+      <label class="m-l">In-Game Username / ID</label>
+      <input class="m-i" type="text" id="mGUser" placeholder="YourName#1234">
+      <label class="m-l">Rank / Level (optional)</label>
+      <input class="m-i" type="text" id="mGRank" placeholder="e.g. Diamond II, Gold">
+      <label class="m-l">Stats / Profile URL (optional)</label>
+      <input class="m-i" type="url" id="mGUrl" placeholder="https://tracker.gg/...">
+    </div>
+
+    <!-- SERVER -->
+    <div id="fServer" style="display:none">
+      <label class="m-l">Server Name</label>
+      <input class="m-i" type="text" id="mSrvName" placeholder="My Discord Server">
+      <label class="m-l">Description</label>
+      <input class="m-i" type="text" id="mSrvDesc" placeholder="Gaming, chill, etc.">
+      <label class="m-l">Member Count (optional)</label>
+      <input class="m-i" type="text" id="mSrvMem" placeholder="e.g. 1.2k members">
+      <label class="m-l">Invite Link</label>
+      <input class="m-i" type="url" id="mSrvUrl" placeholder="https://discord.gg/...">
+      <label class="m-l">Icon URL (optional)</label>
+      <input class="m-i" type="url" id="mSrvIcon" placeholder="https://...png">
+    </div>
+
+    <div class="modal-btns">
+      <button class="m-cancel" onclick="closeModal()">Cancel</button>
+      <button class="m-save" onclick="saveEntry()">ADD</button>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="avFile" accept="image/*" style="display:none" onchange="loadAv(event)">
+<audio id="aud" loop></audio>
+
+<script>
+// ── DATA ──────────────────────────────
+const PM={
+  discord:{l:'Discord',i:'💬',c:'ic-discord'},
+  youtube:{l:'YouTube',i:'▶',c:'ic-youtube'},
+  twitch:{l:'Twitch',i:'📡',c:'ic-twitch'},
+  twitter:{l:'Twitter/X',i:'🐦',c:'ic-twitter'},
+  instagram:{l:'Instagram',i:'📸',c:'ic-instagram'},
+  tiktok:{l:'TikTok',i:'🎵',c:'ic-tiktok'},
+  kick:{l:'Kick',i:'🟢',c:'ic-kick'},
+  reddit:{l:'Reddit',i:'👾',c:'ic-reddit'},
+  spotify:{l:'Spotify',i:'🎶',c:'ic-spotify'},
+  github:{l:'GitHub',i:'🐙',c:'ic-github'},
+  steam:{l:'Steam',i:'🎮',c:'ic-steam'},
+  custom:{l:'Link',i:'🔗',c:'ic-custom'},
+};
+const GM={
+  valorant:{l:'Valorant',i:'⚔️',c:'ig-valorant'},
+  fortnite:{l:'Fortnite',i:'⛏️',c:'ig-fortnite'},
+  minecraft:{l:'Minecraft',i:'🟫',c:'ig-minecraft'},
+  cod:{l:'Call of Duty',i:'🔫',c:'ig-cod'},
+  apex:{l:'Apex Legends',i:'🔴',c:'ig-apex'},
+  lol:{l:'League of Legends',i:'⚡',c:'ig-lol'},
+  roblox:{l:'Roblox',i:'🧱',c:'ig-roblox'},
+  rocket:{l:'Rocket League',i:'🚀',c:'ig-rocket'},
+  overwatch:{l:'Overwatch 2',i:'🎯',c:'ig-overwatch'},
+  pubg:{l:'PUBG',i:'🪖',c:'ig-pubg'},
+  gta:{l:'GTA Online',i:'🚗',c:'ig-gta'},
+  wow:{l:'World of Warcraft',i:'🗡️',c:'ig-wow'},
+  csgo:{l:'CS2',i:'💣',c:'ig-csgo'},
+  rust:{l:'Rust',i:'🔥',c:'ig-rust'},
+  custom:{l:'Game',i:'🕹️',c:'ig-custom'},
+};
+
+let socials=[
+  {id:1,plat:'discord',name:'YourTag#0000',url:'https://discord.com'},
+  {id:2,plat:'youtube',name:'Your Channel',url:'https://youtube.com'},
+];
+let games=[
+  {id:3,game:'valorant',user:'YourName#TAG',rank:'Gold 1',url:'',label:''},
+];
+let servers=[
+  {id:4,name:'My Server',desc:'Gaming & chill',mem:'',url:'https://discord.gg',icon:''},
+];
+let nid=10;
+
+// ── EDIT MODE ─────────────────────────
+let editing=false;
+function toggleEdit(){
+  editing=!editing;
+  document.body.classList.toggle('editing',editing);
+  const f=document.getElementById('editFab');
+  f.classList.toggle('on',editing);
+  document.getElementById('editLbl').textContent=editing?'DONE':'EDIT MODE';
+  ['pName','pTag','pBio'].forEach(id=>document.getElementById(id).contentEditable=editing?'true':'false');
+}
+
+// ── AVATAR ────────────────────────────
+function onAvatarClick(){if(editing)document.getElementById('avFile').click();}
+function loadAv(e){
+  const f=e.target.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=ev=>{document.getElementById('avInner').innerHTML=`<img src="${ev.target.result}">`};
+  r.readAsDataURL(f);
+}
+document.getElementById('pName').addEventListener('input',()=>{
+  const n=document.getElementById('pName').textContent.trim();
+  const el=document.getElementById('avInner');
+  if(!el.querySelector('img'))document.getElementById('avLetter').textContent=(n[0]||'Y').toUpperCase();
+});
+
+// ── RENDER ────────────────────────────
+function renderAll(){renderSocials();renderGames();renderServers();}
+
+function renderSocials(){
+  const g=document.getElementById('socGrid');g.innerHTML='';
+  socials.forEach((s,i)=>{
+    const m=PM[s.plat]||PM.custom;
+    const a=document.createElement('a');
+    a.className='soc-card';a.href=s.url||'#';a.target='_blank';a.rel='noopener';
+    a.style.animationDelay=(i*.06)+'s';
+    a.innerHTML=`<div class="ci ${m.c}">${m.i}</div><div class="cb"><div class="cb-plat">${m.l}</div><div class="cb-name">${esc(s.name)}</div></div><span class="c-arr">→</span><button class="c-del" onclick="del(event,${s.id},'soc')">✕</button>`;
+    g.appendChild(a);
+  });
+  document.getElementById('socCnt').textContent=socials.length+' link'+(socials.length!==1?'s':'');
+}
+
+function renderGames(){
+  const g=document.getElementById('gameGrid');g.innerHTML='';
+  games.forEach((gm,i)=>{
+    const m=GM[gm.game]||GM.custom;
+    const lbl=gm.label||m.l;
+    const el=document.createElement('div');el.className='game-card';
+    el.style.animationDelay=(i*.07)+'s';
+    const rank=gm.rank?`<span class="gb-rank">${esc(gm.rank)}</span>`:'';
+    const inner=`<div class="gi ${m.c}">${m.i}</div><div class="gb"><div class="gb-title">${esc(lbl)}</div><div class="gb-user">${esc(gm.user)}</div>${rank}</div><button class="g-del" onclick="del(event,${gm.id},'game')">✕</button>`;
+    if(gm.url){
+      el.innerHTML=`<a href="${esc(gm.url)}" target="_blank" rel="noopener" style="display:contents;text-decoration:none;color:inherit;">${inner}</a>`;
+      // re-do structure since display:contents may not work everywhere
+      el.innerHTML=`<div class="gi ${m.c}">${m.i}</div><div class="gb" style="cursor:${gm.url?'pointer':'default'}" onclick="${gm.url?`window.open('${esc(gm.url)}','_blank')`:''}"><div class="gb-title">${esc(lbl)}</div><div class="gb-user">${esc(gm.user)}</div>${rank}</div><button class="g-del" onclick="del(event,${gm.id},'game')">✕</button>`;
+    } else {
+      el.innerHTML=inner;
+    }
+    g.appendChild(el);
+  });
+  document.getElementById('gameCnt').textContent=games.length+' game'+(games.length!==1?'s':'');
+}
+
+function renderServers(){
+  const g=document.getElementById('srvGrid');g.innerHTML='';
+  servers.forEach((s,i)=>{
+    const el=document.createElement('a');el.className='srv-card';el.href=s.url||'#';el.target='_blank';el.rel='noopener';
+    el.style.animationDelay=(i*.07)+'s';
+    const ic=s.icon?`<img src="${esc(s.icon)}" alt="">`:'🖥';
+    const mem=s.mem?`<div class="srv-mem">👥 ${esc(s.mem)}</div>`:'';
+    el.innerHTML=`<div class="srv-icon">${ic}</div><div class="srv-body"><div class="srv-name">${esc(s.name)}</div>${s.desc?`<div class="srv-desc">${esc(s.desc)}</div>`:''}${mem}</div><span class="srv-arr">→</span><button class="s-del" onclick="del(event,${s.id},'srv')">✕</button>`;
+    g.appendChild(el);
+  });
+  document.getElementById('srvCnt').textContent=servers.length+' server'+(servers.length!==1?'s':'');
+}
+
+function del(e,id,type){
+  e.preventDefault();e.stopPropagation();
+  if(type==='soc')socials=socials.filter(x=>x.id!==id);
+  if(type==='game')games=games.filter(x=>x.id!==id);
+  if(type==='srv')servers=servers.filter(x=>x.id!==id);
+  renderAll();
+}
+
+// ── MODAL ─────────────────────────────
+let curTab='social';
+function openModal(t){setTab(t,null);document.getElementById('modalBg').classList.add('open');}
+function closeModal(){document.getElementById('modalBg').classList.remove('open');}
+function bgClick(e){if(e.target===document.getElementById('modalBg'))closeModal();}
+
+function setTab(t,el){
+  curTab=t;
+  document.querySelectorAll('.m-tab').forEach((x,i)=>x.classList.toggle('on',['social','game','server'][i]===t));
+  document.getElementById('fSocial').style.display=t==='social'?'':'none';
+  document.getElementById('fGame').style.display=t==='game'?'':'none';
+  document.getElementById('fServer').style.display=t==='server'?'':'none';
+  document.getElementById('mTitle').textContent={social:'ADD SOCIAL',game:'ADD GAME ID',server:'ADD SERVER'}[t];
+}
+
+const HINTS={
+  discord:'e.g. https://discord.com/users/ID',
+  youtube:'e.g. https://youtube.com/@channel',
+  twitch:'e.g. https://twitch.tv/username',
+  twitter:'e.g. https://x.com/username',
+  instagram:'e.g. https://instagram.com/username',
+  tiktok:'e.g. https://tiktok.com/@username',
+  kick:'e.g. https://kick.com/username',
+  reddit:'e.g. https://reddit.com/u/username',
+  spotify:'e.g. https://open.spotify.com/user/...',
+  github:'e.g. https://github.com/username',
+  steam:'e.g. https://steamcommunity.com/id/...',
+};
+function platChange(){const p=document.getElementById('mPlat').value;document.getElementById('mHint').textContent=HINTS[p]||'Paste your full profile link';}
+function gameSelChange(){document.getElementById('gCustomRow').style.display=document.getElementById('mGameSel').value==='custom'?'':'none';}
+
+function saveEntry(){
+  if(curTab==='social'){
+    const plat=document.getElementById('mPlat').value;
+    const name=document.getElementById('mSocName').value.trim();
+    const url=document.getElementById('mSocUrl').value.trim();
+    if(!name){alert('Enter a username.');return;}
+    socials.push({id:nid++,plat,name,url:url||'#'});
+  } else if(curTab==='game'){
+    const game=document.getElementById('mGameSel').value;
+    const user=document.getElementById('mGUser').value.trim();
+    const rank=document.getElementById('mGRank').value.trim();
+    const url=document.getElementById('mGUrl').value.trim();
+    const label=game==='custom'?document.getElementById('mGCustom').value.trim():'';
+    if(!user){alert('Enter your in-game username.');return;}
+    games.push({id:nid++,game,user,rank,url,label});
+  } else {
+    const name=document.getElementById('mSrvName').value.trim();
+    const desc=document.getElementById('mSrvDesc').value.trim();
+    const mem=document.getElementById('mSrvMem').value.trim();
+    const url=document.getElementById('mSrvUrl').value.trim();
+    const icon=document.getElementById('mSrvIcon').value.trim();
+    if(!name){alert('Enter a server name.');return;}
+    servers.push({id:nid++,name,desc,mem,url:url||'#',icon});
+  }
+  renderAll();closeModal();
+  ['mSocName','mSocUrl','mGUser','mGRank','mGUrl','mGCustom','mSrvName','mSrvDesc','mSrvMem','mSrvUrl','mSrvIcon'].forEach(id=>{document.getElementById(id).value='';});
+}
+
+// ── SETTINGS ─────────────────────────
+function toggleSettings(){document.getElementById('settingsPanel').classList.toggle('open');}
+
+function toggleBgRows(){
+  const t=document.getElementById('bgType').value;
+  document.getElementById('bgColorRow').style.display=t==='color'?'':'none';
+  document.getElementById('bgGradRow').style.display=t==='gradient'?'':'none';
+  document.getElementById('bgUrlRow').style.display=(t==='video'||t==='image')?'':'none';
+  document.getElementById('bgOpRow').style.display=(t==='video'||t==='image')?'':'none';
+}
+
+function applyBg(){
+  const t=document.getElementById('bgType').value;
+  const med=document.getElementById('bgMedia');med.innerHTML='';
+  const base=document.getElementById('bgBase');base.style.background='';
+  if(t==='color'){
+    const c=document.getElementById('bgColorPick').value;
+    base.style.background=c;
+    document.documentElement.style.setProperty('--bg-base',c);
+  } else if(t==='gradient'){
+    const a=document.getElementById('bgGradA').value,b=document.getElementById('bgGradB').value;
+    base.style.background=`linear-gradient(135deg,${a},${b})`;
+  } else if(t==='video'){
+    const url=document.getElementById('bgUrlInp').value,op=document.getElementById('bgOpSlider').value/100;
+    if(url){const v=document.createElement('video');v.src=url;v.autoplay=true;v.loop=true;v.muted=true;v.style.opacity=op;med.appendChild(v);}
+  } else if(t==='image'){
+    const url=document.getElementById('bgUrlInp').value,op=document.getElementById('bgOpSlider').value/100;
+    if(url){const img=document.createElement('img');img.src=url;img.style.opacity=op;med.appendChild(img);}
+  }
+}
+
+function applyMusic(){
+  const url=document.getElementById('mUrl').value.trim();
+  if(!url){alert('Enter a music URL.');return;}
+  const a=document.getElementById('aud');a.src=url;
+  document.getElementById('mpTitle').textContent=document.getElementById('mName').value.trim()||'Track';
+  document.getElementById('mpSub').textContent=document.getElementById('mArtist').value.trim()||'unknown artist';
+  const art=document.getElementById('mArt').value.trim();
+  const mpArt=document.getElementById('mpArt');
+  if(art){mpArt.innerHTML=`<img src="${art}" alt="">`;}
+  else{mpArt.innerHTML=`<div class="mp-bars p" id="mpBars"><span></span><span></span><span></span></div>`;}
+  document.getElementById('settingsPanel').classList.remove('open');
+}
+
+// ── THEMES ───────────────────────────
+const TC=['t-pink','t-green','t-gold','t-red','t-blue','t-orange'];
+function setTheme(cls,el){
+  TC.forEach(c=>document.body.classList.remove(c));
+  if(cls)document.body.classList.add(cls);
+  document.querySelectorAll('.swatch').forEach(s=>s.classList.remove('on'));
+  if(el)el.classList.add('on');
+}
+
+// ── MUSIC ────────────────────────────
+const aud=document.getElementById('aud');
+aud.volume=0.4;let playing=false,muted=false;
+function togglePlay(){
+  if(playing){aud.pause();playing=false;document.getElementById('mpPlay').textContent='▶';getBars()?.classList.add('p');}
+  else{
+    if(!aud.src){alert('Set a music URL in settings ⚙');return;}
+    aud.play().then(()=>{playing=true;document.getElementById('mpPlay').textContent='⏸';getBars()?.classList.remove('p');}).catch(()=>alert('Cannot play — check URL'));
+  }
+}
+function restartTrack(){aud.currentTime=0;if(!playing&&aud.src)togglePlay();}
+function toggleMute(){muted=!muted;aud.muted=muted;document.getElementById('mpMute').textContent=muted?'🔇':'🔊';}
+function setVol(v){aud.volume=v/100;}
+function seekTo(v){if(aud.duration)aud.currentTime=(v/100)*aud.duration;}
+function getBars(){return document.getElementById('mpBars');}
+aud.addEventListener('timeupdate',()=>{if(aud.duration)document.getElementById('mpProg').value=(aud.currentTime/aud.duration)*100;});
+
+// ── PARTICLES ────────────────────────
+let raf=null;
+function initStars(){
+  const style=document.getElementById('particleStyle').value;
+  const canvas=document.getElementById('starsCanvas'),ctx=canvas.getContext('2d');
+  if(raf){cancelAnimationFrame(raf);raf=null;}
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  if(style==='none')return;
+  canvas.width=window.innerWidth;canvas.height=window.innerHeight;
+  const N=style==='dots'?55:130;
+  const pts=Array.from({length:N},()=>({
+    x:Math.random()*canvas.width,y:Math.random()*canvas.height,
+    r:Math.random()*(style==='dots'?3:1.8)+0.4,
+    vy:Math.random()*0.38+0.08,vx:(Math.random()-.5)*0.25,
+    o:Math.random()*0.65+0.25,tw:Math.random()*Math.PI*2,
+  }));
+  function draw(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    pts.forEach(p=>{
+      p.tw+=0.018;
+      const op=p.o*(0.55+0.45*Math.sin(p.tw));
+      ctx.beginPath();
+      ctx.fillStyle=style==='dots'?`rgba(0,229,255,${op*0.55})`:`rgba(210,225,255,${op})`;
+      ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();
+      p.y+=p.vy;p.x+=p.vx;
+      if(p.y>canvas.height){p.y=0;p.x=Math.random()*canvas.width;}
+      if(p.x<0)p.x=canvas.width;if(p.x>canvas.width)p.x=0;
+    });
+    raf=requestAnimationFrame(draw);
+  }
+  draw();
+}
+window.addEventListener('resize',()=>{const c=document.getElementById('starsCanvas');c.width=window.innerWidth;c.height=window.innerHeight;});
+
+// ── UTIL ─────────────────────────────
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+// ── INIT ─────────────────────────────
+renderAll();initStars();
+</script>
+</body>
+</html>
